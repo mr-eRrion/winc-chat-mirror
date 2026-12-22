@@ -1,0 +1,8 @@
+{
+  "plugin.name": "Winc Chat Mirror",
+  "plugin.description": "Preview a local CLI conversation as Markdown.",
+  "command.start": "Start Mirror",
+  "command.stop": "Stop Mirror",
+  "command.order": "Flip Order",
+  "command.archive": "Archive Chat"
+}

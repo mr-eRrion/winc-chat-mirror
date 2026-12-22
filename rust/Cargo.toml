@@ -1,0 +1,18 @@
+[package]
+name = "winc-chat-mirror-rs"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+libc = "0.2"
+clap = { version = "4", features = ["derive"] }
+sha2 = "0.10"
+serde_json = "1"
+time = { version = "0.3", features = ["parsing"] }
+tempfile = "3"
+rusqlite = "0.37"
+percent-encoding = "2"
+
+[profile.release]
+strip = true

@@ -1,0 +1,20 @@
+# 只提交 Rust 版、Winc 插件、配套文档和测试样本。
+/mirror/
+/pyproject.toml
+*.py
+*.pyi
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+.session/
+
+# 旧版设计、迁移记录及 Python 对照基准仅留在本机。
+/DESIGN.md
+/RUST_PROTOTYPE_PLAN.md
+/rust/REPORT.md
+/rust/results/
+/rust/results-*/
+/rust/suite.sh

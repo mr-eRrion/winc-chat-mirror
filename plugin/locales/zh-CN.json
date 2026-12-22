@@ -1,0 +1,8 @@
+{
+  "plugin.name": "Winc 对话镜像",
+  "plugin.description": "用 Markdown 预览本地终端对话。",
+  "command.start": "启动镜像",
+  "command.stop": "停止镜像",
+  "command.order": "切换顺序",
+  "command.archive": "归档对话"
+}

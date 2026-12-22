@@ -1,0 +1,6 @@
+{"type":"user","cwd":"/work/a","uuid":"u","sessionId":"s","isSidechain":false,"message":{"role":"user","content":"重复"}}
+{"type":"assistant","parentUuid":"u","uuid":"a","sessionId":"s","message":{"role":"assistant","id":"m","content":[{"type":"thinking","thinking":"secret"},{"type":"text","text":"答案"},{"type":"text","text":"是"},{"type":"tool_use","name":"test_*","id":"c","input":"secret"}]}}
+{"type":"user","parentUuid":"a","uuid":"z","sessionId":"s","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"c","content":"secret"}]}}
+{"type":"assistant","parentUuid":"z","uuid":"b","sessionId":"s","message":{"role":"assistant","id":"m2","content":[{"type":"text","text":"2。"}],"stop_reason":"end_turn"}}
+{"type":"user","parentUuid":"b","uuid":"u2","sessionId":"s","message":{"role":"user","content":"重复"}}
+{"type":"assistant","isSidechain":true,"uuid":"w","sessionId":"s","message":{"role":"assistant","content":"secret"}}

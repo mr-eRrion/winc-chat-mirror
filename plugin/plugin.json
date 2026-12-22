@@ -1,0 +1,102 @@
+{
+  "$schema": "https://winc.si/schema/plugin.schema.json",
+  "manifestVersion": 1,
+  "type": "declarative",
+  "id": "winc-chat-mirror-rs",
+  "name": "%plugin.name%",
+  "description": "%plugin.description%",
+  "version": "0.1.0",
+  "winc": ">=0.3.798",
+  "permissions": [
+    {
+      "kind": "process",
+      "command": "winc-chat-mirror-rs"
+    }
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "id": "start",
+        "title": "%command.start%",
+        "command": "winc-chat-mirror-rs",
+        "args": [
+          "watch",
+          "--cwd",
+          ".",
+          "--out",
+          ".session/live-chat.md",
+          "--background"
+        ],
+        "shell": false,
+        "cwd": "${project:root}",
+        "in": "terminal"
+      },
+      {
+        "id": "stop",
+        "title": "%command.stop%",
+        "command": "winc-chat-mirror-rs",
+        "args": [
+          "stop",
+          "--cwd",
+          "."
+        ],
+        "shell": false,
+        "cwd": "${project:root}",
+        "in": "terminal"
+      },
+      {
+        "id": "order",
+        "title": "%command.order%",
+        "command": "winc-chat-mirror-rs",
+        "args": [
+          "mode",
+          "--cwd",
+          ".",
+          "next"
+        ],
+        "shell": false,
+        "cwd": "${project:root}",
+        "in": "terminal"
+      },
+      {
+        "id": "archive",
+        "title": "%command.archive%",
+        "command": "winc-chat-mirror-rs",
+        "args": [
+          "archive",
+          "--cwd",
+          "."
+        ],
+        "shell": false,
+        "cwd": "${project:root}",
+        "in": "terminal"
+      }
+    ],
+    "buttons": [
+      {
+        "command": "start",
+        "where": "toolbar",
+        "title": "%command.start%",
+        "icon": "icons/start.svg"
+      },
+      {
+        "command": "stop",
+        "where": "toolbar",
+        "title": "%command.stop%",
+        "icon": "icons/stop.svg"
+      },
+      {
+        "command": "order",
+        "where": "toolbar",
+        "title": "%command.order%",
+        "icon": "icons/order.svg"
+      },
+      {
+        "command": "archive",
+        "where": "toolbar",
+        "title": "%command.archive%",
+        "icon": "icons/archive.svg"
+      }
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "sessionId": "g",
+  "projectHash": "synthetic",
+  "messages": [
+    {"type":"user","id":"u1","displayContent":"算式","content":"secret"},
+    {"type":"gemini","id":"a1","content":[{"thought":true,"text":"secret"},{"text":"结果 $x^2$"}],"toolCalls":[{"name":"calc","id":"c","status":"success","args":"secret","result":"secret"}]},
+    {"type":"user","id":"u2","content":[{"text":"下一题"}]}
+  ]
+}
