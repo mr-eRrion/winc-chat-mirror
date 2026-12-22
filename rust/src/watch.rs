@@ -30,11 +30,33 @@ impl Baseline {
 
 pub type Targets = HashMap<PathBuf, (u64, u64)>;
 
+const AGY_FULL: &str = "transcript_full.jsonl";
+const AGY_SHORT: &str = "transcript.jsonl";
+
+fn agy_sibling(path: &Path) -> Option<PathBuf> {
+    if !path.parent()?.ends_with(".system_generated/logs") {
+        return None;
+    }
+    match path.file_name()?.to_str()? {
+        AGY_FULL => Some(path.with_file_name(AGY_SHORT)),
+        AGY_SHORT => Some(path.with_file_name(AGY_FULL)),
+        _ => None,
+    }
+}
+
 pub struct Root {
     dir: PathBuf,
     // A literal directory component or "*" for one level. Codex recurses.
     layout: &'static [&'static str],
     source: &'static str,
+}
+
+pub fn agy_root(home: &Path) -> Root {
+    Root {
+        dir: home.join(".gemini/antigravity-cli/brain"),
+        layout: &["*", ".system_generated", "logs"],
+        source: "agy",
+    }
 }
 
 pub fn roots(home: &Path) -> io::Result<Vec<Root>> {
@@ -54,11 +76,7 @@ pub fn roots(home: &Path) -> io::Result<Vec<Root>> {
             layout: &["*"],
             source: "claude",
         },
-        Root {
-            dir: home.join(".gemini/antigravity-cli/brain"),
-            layout: &["*", ".system_generated", "logs"],
-            source: "agy",
-        },
+        agy_root(home),
         Root {
             dir: home.join(".gemini/tmp"),
             layout: &["*", "chats"],
@@ -80,6 +98,24 @@ fn discover(
     }
     use std::os::unix::fs::MetadataExt;
     targets.insert(dir.to_owned(), (m.dev(), m.ino()));
+    if source == "agy" && layout.is_empty() {
+        // Both files describe the same steps. The short log elides long messages.
+        for name in [AGY_FULL, AGY_SHORT] {
+            let path = dir.join(name);
+            match path.symlink_metadata() {
+                Ok(m) if m.is_file() && m.len() == 0 => {
+                    targets.insert(path, (m.dev(), m.ino()));
+                }
+                Ok(m) if m.is_file() => {
+                    files.push((path, Version::from(&m)));
+                    break;
+                }
+                Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
+                _ => (),
+            }
+        }
+        return Ok(());
+    }
     for entry in fs::read_dir(dir)? {
         let entry = entry?;
         let ty = entry.file_type()?;
@@ -96,7 +132,6 @@ fn discover(
             let name = entry.file_name();
             let name = name.to_string_lossy();
             if match source {
-                "agy" => name == "transcript.jsonl",
                 "gemini" => {
                     name.starts_with("session-")
                         && (name.ends_with(".json") || name.ends_with(".jsonl"))
@@ -226,14 +261,20 @@ impl Watch {
                 continue;
             }
             let snapshot = path.extension().is_some_and(|ext| ext == "json");
-            let prev = self.known.remove(&path);
+            // A late full log replaces the active transcript without a new question.
+            let sibling = agy_sibling(&path);
+            let replacing = sibling.is_some() && sibling == self.current;
+            let prev = self
+                .known
+                .remove(&path)
+                .or_else(|| self.known.remove(sibling.as_ref()?));
             if let Some(b) = prev.as_ref()
                 && b.version == v
             {
                 next.insert(path, prev.unwrap());
                 continue;
             }
-            if starting && !snapshot && v.wall() < now - 1800. {
+            if starting && !replacing && !snapshot && v.wall() < now - 1800. {
                 next.insert(
                     path,
                     Baseline {
@@ -248,10 +289,7 @@ impl Watch {
             if let Err(e) = r.read(&path, &self.filter()) {
                 let error = e.to_string();
                 // The summary row can appear after the first user request.
-                if error.contains("未知归属")
-                    && path.ends_with("transcript.jsonl")
-                    && v.wall() >= now - 30.
-                {
+                if error.contains("未知归属") && sibling.is_some() && v.wall() >= now - 30. {
                     continue;
                 }
                 if !error.contains("子会话") && !error.contains("工作区不匹配") {
@@ -272,7 +310,13 @@ impl Watch {
                 }
                 continue;
             }
-            let rank = if starting {
+            let rank = if replacing {
+                if r.chat.activity < self.reader.chat.activity {
+                    continue;
+                }
+                self.threshold
+                    .max(r.chat.questions.last().map_or(0., |q| q.2))
+            } else if starting {
                 if r.chat.activity > 0. {
                     r.chat.activity
                 } else {
@@ -295,13 +339,14 @@ impl Watch {
                     .fold(0., f64::max)
             };
             next.insert(path.clone(), Baseline::from(&r));
+            let eligible = if starting {
+                self.current.is_none() && rank >= now - 1800.
+            } else {
+                rank > self.threshold
+                    || (self.current.is_none() && rank > 0. && rank >= self.threshold.floor())
+            };
             if !r.chat.turns.is_empty()
-                && (if starting {
-                    self.current.is_none() && rank >= now - 1800.
-                } else {
-                    rank > self.threshold
-                        || (self.current.is_none() && rank > 0. && rank >= self.threshold.floor())
-                })
+                && (replacing || eligible)
                 && best
                     .as_ref()
                     .is_none_or(|(t, p, _)| rank > *t || rank == *t && path < *p)
@@ -316,6 +361,7 @@ impl Watch {
             {
                 if let Some(old) = self.current.take()
                     && self.reader.version.is_some()
+                    && agy_sibling(&path).as_ref() != Some(&old)
                 {
                     next.insert(old, Baseline::from(&self.reader));
                 }

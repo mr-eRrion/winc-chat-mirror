@@ -2,7 +2,7 @@
 
 > 在 [Winc](https://winc.si) 中以 Markdown 实时预览本地 CLI Agent 对话——完整支持 LaTeX 公式、代码高亮、大纲跳转与一键归档。
 
-**版本**：`0.1.0` · **平台**：macOS · **最低 Winc 版本**：`>= 0.3.798` · **运行方式**：本地只读，零 API 密钥，零外部运行时依赖
+**版本**：`0.1.1` · **平台**：macOS · **最低 Winc 版本**：`>= 0.3.798` · **运行方式**：本地只读，零 API 密钥，零外部运行时依赖
 
 在终端里照常使用 Codex、Claude Code、Antigravity CLI 或 Gemini CLI，在 Winc 右侧直接打开自动同步的 Markdown 预览，获得更适合长回答、数学公式和代码阅读的排版体验。
 
@@ -102,7 +102,7 @@ winc-chat-mirror-rs --help
 | --- | --- | --- |
 | **Codex** | `~/.codex/sessions/**/*.jsonl` | 按 `session_meta.cwd` 归属工作区；支持 `response_item`、`event_msg` 与 `item_completed`；可通过 `CODEX_HOME` 覆盖根目录 |
 | **Claude Code** | `~/.claude/projects/*/*.jsonl` | 读取主会话中的 `cwd` 与文本块，跳过工具回执；检测到主线不明确的同父分支时停止接入；支持 `CLAUDE_CONFIG_DIR` |
-| **Antigravity CLI** | `~/.gemini/antigravity-cli/brain/*/.system_generated/logs/transcript.jsonl` | 仅提取显式用户请求与模型正文；只读解析同目录 `conversation_summaries.db` 的 `workspace_uris` 与子会话标记；缺失时需指定 `--session` 或 `--scope global` |
+| **Antigravity CLI** | `~/.gemini/antigravity-cli/brain/*/.system_generated/logs/transcript_full.jsonl` | 自动发现优先读取完整日志，文件缺失或为空时回退到同目录的 `transcript.jsonl`（长消息可能被截断）。仅提取显式用户请求与模型正文。通过 `conversation_summaries.db` 判断工作区与子会话，缺少归属信息时需指定 `--session` 或 `--scope global` |
 | **Gemini CLI**（实验性） | `~/.gemini/tmp/*/chats/session-*.json{,l}` | 支持 `ConversationRecord` 快照与简单追加记录；暂不支持回退、消息补丁或仅凭 `projectHash` 匹配目录；缺少 `cwd` 时需指定 `--session` 或 `--scope global` |
 
 **兼容与刷新说明**：

@@ -1,6 +1,7 @@
 use super::*;
-use percent_encoding::percent_decode_str;
-use rusqlite::{Connection, OpenFlags};
+use crate::reader::Version;
+use percent_encoding::{NON_ALPHANUMERIC, percent_decode_str, percent_encode};
+use rusqlite::{Connection, ErrorCode, OpenFlags};
 use std::time::Duration;
 
 fn summary(path: &Path) -> Option<(Option<String>, bool)> {
@@ -15,18 +16,47 @@ fn summary(path: &Path) -> Option<(Option<String>, bool)> {
         return None;
     }
     let db = brain.parent()?.join("conversation_summaries.db");
-    if !db.symlink_metadata().ok()?.is_file() {
+    let meta = db.symlink_metadata().ok()?;
+    if !meta.is_file() {
         return None;
     }
-    let conn = Connection::open_with_flags(
-        db,
-        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NOFOLLOW,
-    )
-    .ok()?;
-    conn.busy_timeout(Duration::from_millis(200)).ok()?;
-    conn.query_row("SELECT workspace_uris, coalesce(parent_conversation_id,'') <> '' OR coalesce(nesting_depth,0) > 0
-                    FROM conversation_summaries WHERE conversation_id = ?1", [session.file_name()?.to_str()?],
-        |row| Ok((row.get(0).unwrap_or(None),row.get(1)?))).ok()
+    let sid = session.file_name()?.to_str()?;
+    let flags = OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NOFOLLOW;
+    let query = |path: &Path, flags| {
+        let conn = Connection::open_with_flags(path, flags)?;
+        conn.busy_timeout(Duration::from_millis(200))?;
+        conn.query_row(
+            "SELECT workspace_uris, coalesce(parent_conversation_id,'') <> '' OR coalesce(nesting_depth,0) > 0
+             FROM conversation_summaries WHERE conversation_id = ?1",
+            [sid],
+            |row| Ok((row.get(0).unwrap_or(None), row.get(1)?)),
+        )
+    };
+    match query(&db, flags) {
+        Ok(row) => return Some(row),
+        Err(e) if e.sqlite_error_code() == Some(ErrorCode::CannotOpen) => (),
+        Err(_) => return None,
+    }
+
+    // macOS may reject a read-only WAL database after agy closes its last connection.
+    // Only accept a lock-free read if the database stays unchanged and has no journals.
+    let idle = || {
+        ["db-wal", "db-shm", "db-journal"].iter().all(|ext| {
+            db.with_extension(ext)
+                .symlink_metadata()
+                .is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound)
+        }) && db
+            .symlink_metadata()
+            .is_ok_and(|m| Version::from(&m) == Version::from(&meta))
+    };
+    if !idle() {
+        return None;
+    }
+    const URI_PATH: &percent_encoding::AsciiSet = &NON_ALPHANUMERIC.remove(b'/');
+    let encoded = percent_encode(db.as_os_str().as_encoded_bytes(), URI_PATH);
+    let uri = format!("file:{encoded}?immutable=1");
+    let row = query(Path::new(&uri), flags | OpenFlags::SQLITE_OPEN_URI).ok()?;
+    idle().then_some(row)
 }
 
 fn local_path(uri: &str) -> Option<PathBuf> {

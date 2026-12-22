@@ -1,4 +1,4 @@
-# Winc Chat Mirror · Rust 0.1.0
+# Winc Chat Mirror · Rust 0.1.1
 
 支持 macOS 上的 Codex、Claude Code、Antigravity 和 Gemini。详见[使用说明](../README.md)。以下命令从项目根目录执行。
 

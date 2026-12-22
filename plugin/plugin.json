@@ -5,7 +5,7 @@
   "id": "winc-chat-mirror-rs",
   "name": "%plugin.name%",
   "description": "%plugin.description%",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "winc": ">=0.3.798",
   "permissions": [
     {
